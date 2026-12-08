@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Interactive Algorithm & Sorting Visualizer — محاكي الخوارزميات</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --cyan: #06b6d4;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --green: #10b981;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header {
+    background: linear-gradient(135deg, #0f172a, #1e1b4b);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  header h1 { margin: 0; font-size: 18.5px; color: #fff; }
+  header p { margin: 4px 0 0; font-size: 12.5px; color: #cbd5e1; }
+  .pill {
+    background: rgba(168, 85, 247, 0.16);
+    border: 1px solid var(--purple);
+    color: #e9d5ff;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .container { max-width: 1050px; margin: 18px auto; padding: 0 14px 36px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+  label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; color: #e2e8f0; }
+  select, input[type="range"] {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: #fff;
+    font-size: 13.5px;
+  }
+  input[type="range"] { padding: 4px 0; cursor: pointer; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .btn {
+    border: none;
+    border-radius: 9px;
+    padding: 10px 16px;
+    font-weight: 700;
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-cyan { background: var(--cyan); color: #082f49; }
+  .btn-green { background: var(--green); color: #022c22; }
+  .btn-red { background: var(--red); color: #fff; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .stat-box .lbl { font-size: 12px; color: var(--muted); }
+  .stat-box .val { font-size: 17px; font-weight: 800; margin-top: 4px; color: #fff; direction: ltr; }
+  .stage {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    height: 300px;
+    padding: 14px 10px 6px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+    direction: ltr;
+    overflow: hidden;
+  }
+  .bar {
+    flex: 1;
+    max-width: 28px;
+    background: var(--cyan);
+    border-radius: 4px 4px 0 0;
+    transition: height 0.08s ease, background-color 0.08s ease;
+  }
+  .bar.compare { background: var(--amber); }
+  .bar.swap { background: var(--red); }
+  .bar.pivot { background: var(--purple); }
+  .bar.sorted { background: var(--green); }
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 12px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12.5px;
+    margin-top: 18px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>📊 محاكي الخوارزميات وهياكل البيانات (Sorting Visualizer)</h1>
+    <p>عرض بصري حي لخوارزميات الفرز الكلاسيكية مع قياس عدد المقارنات والعمليات والتعقيد الزمني</p>
+  </div>
+  <span class="pill">CS Fundamentals • Algorithms</span>
+</header>
+
+<div class="container">
+  <div class="card">
+    <div class="controls">
+      <div>
+        <label for="algoSelect">اختر الخوارزمية (Algorithm):</label>
+        <select id="algoSelect" onchange="updateComplexityInfo()">
+          <option value="bubble">Bubble Sort (الفرز الفقاعي)</option>
+          <option value="selection">Selection Sort (فرز الاختيار)</option>
+          <option value="insertion">Insertion Sort (فرز الإدراج)</option>
+          <option value="merge">Merge Sort (فرز الدمج)</option>
+          <option value="quick">Quick Sort (الفرز السريع)</option>
+        </select>
+      </div>
+      <div>
+        <label for="sizeRange">عدد العناصر: <span id="sizeVal">30</span></label>
+        <input type="range" id="sizeRange" min="10" max="60" value="30" oninput="onSizeChange()" />
+      </div>
+      <div>
+        <label for="speedRange">السرعة (تأخير مللي ثانية): <span id="speedVal">35</span> ms</label>
+        <input type="range" id="speedRange" min="5" max="150" value="35" oninput="document.getElementById('speedVal').textContent=this.value" />
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" id="startBtn" class="btn btn-green" onclick="startSort()">▶️ بدء الفرز</button>
+      <button type="button" id="genBtn" class="btn btn-cyan" onclick="generateArray()">🎲 مصفوفة عشوائية جديدة</button>
+      <button type="button" id="stopBtn" class="btn btn-red" onclick="stopSort()" disabled>⏹️ إيقاف</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat-box"><div class="lbl">المقارنات (Comparisons)</div><div id="compCount" class="val">0</div></div>
+    <div class="stat-box"><div class="lbl">التبديلات / الكتابة (Swaps)</div><div id="swapCount" class="val">0</div></div>
+    <div class="stat-box"><div class="lbl">الزمن المنقضي</div><div id="timeElapsed" class="val">0 ms</div></div>
+    <div class="stat-box"><div class="lbl">التعقيد الزمني (Average)</div><div id="complexityVal" class="val">O(n²)</div></div>
+  </div>
+
+  <div class="card">
+    <div id="stage" class="stage"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--cyan)"></i> غير مفروز</span>
+      <span><i class="dot" style="background:var(--amber)"></i> مقارنة حالية</span>
+      <span><i class="dot" style="background:var(--red)"></i> تبديل / كتابة</span>
+      <span><i class="dot" style="background:var(--purple)"></i> محور (Pivot)</span>
+      <span><i class="dot" style="background:var(--green)"></i> مفروز نهائياً</span>
+    </div>
+  </div>
+
+  <footer>
+    Developed by <strong>Thabit Abdullah Yahya Salem Suwaid</strong> — Computer Science Portfolio Project
+  </footer>
+</div>
+
+<script>
+  let array = [];
+  let running = false;
+  let runId = 0;
+  let comparisons = 0;
+  let swaps = 0;
+
+  const complexityMap = {
+    bubble: "O(n²)",
+    selection: "O(n²)",
+    insertion: "O(n²)",
+    merge: "O(n log n)",
+    quick: "O(n log n)"
+  };
+
+  function updateComplexityInfo() {
+    const algo = document.getElementById("algoSelect").value;
+    document.getElementById("complexityVal").textContent = complexityMap[algo];
+  }
+
+  function onSizeChange() {
+    document.getElementById("sizeVal").textContent = document.getElementById("sizeRange").value;
+    if (!running) generateArray();
+  }
+
+  function generateArray() {
+    stopSort();
+    const size = Number(document.getElementById("sizeRange").value);
+    array = [];
+    for (let i = 0; i < size; i++) {
+      array.push(Math.floor(Math.random() * 92) + 8);
+    }
+    comparisons = 0;
+    swaps = 0;
+    updateStats(0);
+    renderBars();
+  }
+
+  function renderBars(states = {}) {
+    const stage = document.getElementById("stage");
+    stage.innerHTML = "";
+    array.forEach((val, idx) => {
+      const bar = document.createElement("div");
+      bar.className = "bar" + (states[idx] ? " " + states[idx] : "");
+      bar.style.height = val + "%";
+      stage.appendChild(bar);
+    });
+  }
+
+  function updateStats(ms) {
+    document.getElementById("compCount").textContent = comparisons;
+    document.getElementById("swapCount").textContent = swaps;
+    if (ms !== undefined) document.getElementById("timeElapsed").textContent = ms + " ms";
+  }
+
+  function sleep(myRunId) {
+    const delay = Number(document.getElementById("speedRange").value);
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        if (myRunId !== runId) reject(new Error("ABORTED"));
+        else resolve();
+      }, delay);
+    });
+  }
+
+  function setControls(isRunning) {
+    running = isRunning;
+    document.getElementById("startBtn").disabled = isRunning;
+    document.getElementById("algoSelect").disabled = isRunning;
+    document.getElementById("sizeRange").disabled = isRunning;
+    document.getElementById("stopBtn").disabled = !isRunning;
+  }
+
+  function stopSort() {
+    runId++;
+    setControls(false);
+  }
+
+  async function startSort() {
+    if (running) return;
+    const myRunId = ++runId;
+    setControls(true);
+    comparisons = 0;
+    swaps = 0;
+    const startTime = performance.now();
+    const algo = document.getElementById("algoSelect").value;
+
+    try {
+      if (algo === "bubble") await bubbleSort(myRunId);
+      else if (algo === "selection") await selectionSort(myRunId);
+      else if (algo === "insertion") await insertionSort(myRunId);
+      else if (algo === "merge") await mergeSort(0, array.length - 1, myRunId);
+      else if (algo === "quick") await quickSort(0, array.length - 1, myRunId);
+
+      const finalStates = {};
+      for (let i = 0; i < array.length; i++) finalStates[i] = "sorted";
+      renderBars(finalStates);
+      updateStats(Math.round(performance.now() - startTime));
+    } catch (e) {
+      if (e.message !== "ABORTED") console.error(e);
+    } finally {
+      if (myRunId === runId) setControls(false);
+    }
+  }
+
+  async function bubbleSort(id) {
+    const n = array.length;
+    const sorted = {};
+    for (let i = 0; i < n - 1; i++) {
+      for (let j = 0; j < n - i - 1; j++) {
+        comparisons++;
+        renderBars({ ...sorted, [j]: "compare", [j + 1]: "compare" });
+        updateStats();
+        await sleep(id);
+        if (array[j] > array[j + 1]) {
+          [array[j], array[j + 1]] = [array[j + 1], array[j]];
+          swaps++;
+          renderBars({ ...sorted, [j]: "swap", [j + 1]: "swap" });
+          updateStats();
+          await sleep(id);
+        }
+      }
+      sorted[n - 1 - i] = "sorted";
+    }
+    sorted[0] = "sorted";
+  }
+
+  async function selectionSort(id) {
+    const n = array.length;
+    const sorted = {};
+    for (let i = 0; i < n; i++) {
+      let minIdx = i;
+      for (let j = i + 1; j < n; j++) {
+        comparisons++;
+        renderBars({ ...sorted, [minIdx]: "pivot", [j]: "compare" });
+        updateStats();
+        await sleep(id);
+        if (array[j] < array[minIdx]) minIdx = j;
+      }
+      if (minIdx !== i) {
+        [array[i], array[minIdx]] = [array[minIdx], array[i]];
+        swaps++;
+        renderBars({ ...sorted, [i]: "swap", [minIdx]: "swap" });
+        updateStats();
+        await sleep(id);
+      }
+      sorted[i] = "sorted";
+    }
+  }
+
+  async function insertionSort(id) {
+    const n = array.length;
+    for (let i = 1; i < n; i++) {
+      let key = array[i];
+      let j = i - 1;
+      while (j >= 0) {
+        comparisons++;
+        renderBars({ [j]: "compare", [j + 1]: "pivot" });
+        updateStats();
+        await sleep(id);
+        if (array[j] > key) {
+          array[j + 1] = array[j];
+          swaps++;
+          renderBars({ [j]: "swap", [j + 1]: "swap" });
+          updateStats();
+          await sleep(id);
+          j--;
+        } else break;
+      }
+      array[j + 1] = key;
+    }
+  }
+
+  async function mergeSort(l, r, id) {
+    if (l >= r) return;
+    const m = Math.floor((l + r) / 2);
+    await mergeSort(l, m, id);
+    await mergeSort(m + 1, r, id);
+    await merge(l, m, r, id);
+  }
+
+  async function merge(l, m, r, id) {
+    const left = array.slice(l, m + 1);
+    const right = array.slice(m + 1, r + 1);
+    let i = 0, j = 0, k = l;
+    while (i < left.length && j < right.length) {
+      comparisons++;
+      renderBars({ [k]: "compare" });
+      updateStats();
+      await sleep(id);
+      if (left[i] <= right[j]) array[k++] = left[i++];
+      else array[k++] = right[j++];
+      swaps++;
+      renderBars({ [k - 1]: "swap" });
+      updateStats();
+      await sleep(id);
+    }
+    while (i < left.length) {
+      array[k++] = left[i++];
+      swaps++;
+      renderBars({ [k - 1]: "swap" });
+      updateStats();
+      await sleep(id);
+    }
+    while (j < right.length) {
+      array[k++] = right[j++];
+      swaps++;
+      renderBars({ [k - 1]: "swap" });
+      updateStats();
+      await sleep(id);
+    }
+  }
+
+  async function quickSort(low, high, id) {
+    if (low < high) {
+      const pi = await partition(low, high, id);
+      await quickSort(low, pi - 1, id);
+      await quickSort(pi + 1, high, id);
+    }
+  }
+
+  async function partition(low, high, id) {
+    const pivot = array[high];
+    let i = low - 1;
+    for (let j = low; j < high; j++) {
+      comparisons++;
+      renderBars({ [high]: "pivot", [j]: "compare" });
+      updateStats();
+      await sleep(id);
+      if (array[j] < pivot) {
+        i++;
+        [array[i], array[j]] = [array[j], array[i]];
+        swaps++;
+        renderBars({ [high]: "pivot", [i]: "swap", [j]: "swap" });
+        updateStats();
+        await sleep(id);
+      }
+    }
+    [array[i + 1], array[high]] = [array[high], array[i + 1]];
+    swaps++;
+    renderBars({ [i + 1]: "swap", [high]: "swap" });
+    updateStats();
+    await sleep(id);
+    return i + 1;
+  }
+
+  generateArray();
+  updateComplexityInfo();
+</script>
+</body>
+</html>
