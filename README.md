@@ -2,6 +2,8 @@
 
 An educational, real-time web application built with Vanilla JavaScript and HTML5/CSS3 to visually demonstrate classic computer science sorting algorithms, step-by-step array state transitions, and live computational metrics.
 
+🔗 **Live Demo:** [Open Interactive Visualizer](https://thabitabdullahsuwaid777173739-dotcom.github.io/algorithm-sorting-visualizer/)
+
 ---
 
 ## Supported Algorithms & Complexity
